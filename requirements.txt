@@ -23,3 +23,7 @@ rapidfuzz>=3.6
 
 # Utilities
 python-dotenv>=1.0
+
+# Server
+gunicorn>=21.0
+eventlet>=0.35
