@@ -26,4 +26,5 @@ python-dotenv>=1.0
 
 # Server
 gunicorn>=21.0
-eventlet>=0.35
+gevent>=24.0
+gevent-websocket>=0.10
