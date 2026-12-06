@@ -1,0 +1,174 @@
+[
+  {
+    "id": "ignoaps",
+    "name": "Indira Gandhi National Old Age Pension",
+    "name_hi": "इंदिरा गांधी वृद्धावस्था पेंशन",
+    "name_te": "ఇందిరా గాంధీ వృద్ధాప్య పెన్షన్",
+    "level": "central",
+    "state": "all",
+    "benefit_amount_monthly": 200,
+    "conditions": [
+      {"field": "age", "op": "gte", "value": 60},
+      {"field": "household_bpl", "op": "is", "value": true}
+    ],
+    "documents": ["aadhaar", "bpl_card", "age_proof", "bank_passbook"],
+    "apply_at": "gram panchayat / block office",
+    "source_url": "https://nsap.nic.in",
+    "last_verified": "2026-11-01"
+  },
+  {
+    "id": "ignwps",
+    "name": "Indira Gandhi National Widow Pension",
+    "name_hi": "इंदिरा गांधी विधवा पेंशन",
+    "name_te": "ఇందిరా గాంధీ వితంతు పెన్షన్",
+    "level": "central",
+    "state": "all",
+    "benefit_amount_monthly": 300,
+    "conditions": [
+      {"field": "marital_status", "op": "is", "value": "widowed"},
+      {"field": "age", "op": "between", "value": [40, 79]},
+      {"field": "household_bpl", "op": "is", "value": true}
+    ],
+    "documents": ["aadhaar", "bpl_card", "spouse_death_certificate", "bank_passbook"],
+    "apply_at": "district social welfare office",
+    "source_url": "https://nsap.nic.in",
+    "last_verified": "2026-11-01"
+  },
+  {
+    "id": "igndps",
+    "name": "Indira Gandhi National Disability Pension",
+    "name_hi": "इंदिरा गांधी विकलांगता पेंशन",
+    "name_te": "ఇందిరా గాంధీ వికలాంగుల పెన్షన్",
+    "level": "central",
+    "state": "all",
+    "benefit_amount_monthly": 300,
+    "conditions": [
+      {"field": "disability", "op": "is", "value": true},
+      {"field": "disability_pct", "op": "gte", "value": 80},
+      {"field": "age", "op": "between", "value": [18, 79]},
+      {"field": "household_bpl", "op": "is", "value": true}
+    ],
+    "documents": ["aadhaar", "bpl_card", "disability_certificate", "bank_passbook"],
+    "apply_at": "district social welfare office",
+    "source_url": "https://nsap.nic.in",
+    "last_verified": "2026-11-01"
+  },
+  {
+    "id": "pmjay",
+    "name": "Ayushman Bharat PM-JAY (Health Cover)",
+    "name_hi": "आयुष्मान भारत (स्वास्थ्य बीमा)",
+    "name_te": "ఆయుష్మాన్ భారత్ ఆరోగ్య బీమా",
+    "level": "central",
+    "state": "all",
+    "benefit_amount_yearly": 500000,
+    "conditions": [
+      {"field": "household_bpl", "op": "is", "value": true}
+    ],
+    "documents": ["aadhaar", "ration_card"],
+    "apply_at": "nearest empanelled hospital / CSC",
+    "source_url": "https://pmjay.gov.in",
+    "last_verified": "2026-11-01"
+  },
+  {
+    "id": "pmmvy",
+    "name": "Pradhan Mantri Matru Vandana Yojana (Maternity Benefit)",
+    "name_hi": "प्रधानमंत्री मातृ वंदना योजना",
+    "name_te": "ప్రధానమంత్రి మాతృ వందన యోజన",
+    "level": "central",
+    "state": "all",
+    "benefit_amount_total": 5000,
+    "conditions": [
+      {"field": "gender", "op": "is", "value": "female"},
+      {"field": "is_pregnant_or_nursing", "op": "is", "value": true},
+      {"field": "first_or_second_child", "op": "is", "value": true}
+    ],
+    "documents": ["aadhaar", "mch_card", "bank_passbook"],
+    "apply_at": "anganwadi centre / health sub-centre",
+    "source_url": "https://wcd.nic.in/schemes/pradhan-mantri-matru-vandana-yojana",
+    "last_verified": "2026-11-01"
+  },
+  {
+    "id": "nsp_sc_st",
+    "name": "National Scholarship for SC/ST/OBC Students",
+    "name_hi": "राष्ट्रीय छात्रवृत्ति (SC/ST/OBC)",
+    "name_te": "జాతీయ స్కాలర్‌షిప్ SC/ST/OBC విద్యార్థులకు",
+    "level": "central",
+    "state": "all",
+    "benefit_amount_yearly": 12000,
+    "conditions": [
+      {"field": "has_school_children", "op": "is", "value": true},
+      {"field": "caste_category", "op": "in", "value": ["SC", "ST", "OBC"]},
+      {"field": "annual_income", "op": "lte", "value": 250000}
+    ],
+    "documents": ["aadhaar", "caste_certificate", "income_certificate", "school_id_card"],
+    "apply_at": "scholarships.gov.in (online) / school",
+    "source_url": "https://scholarships.gov.in",
+    "last_verified": "2026-11-01"
+  },
+  {
+    "id": "pmuy",
+    "name": "PM Ujjwala Yojana (Free LPG Connection)",
+    "name_hi": "प्रधानमंत्री उज्ज्वला योजना (मुफ़्त गैस कनेक्शन)",
+    "name_te": "ప్రధానమంత్రి ఉజ్జ్వల యోజన (ఉచిత గ్యాస్ కనెక్షన్)",
+    "level": "central",
+    "state": "all",
+    "conditions": [
+      {"field": "gender", "op": "is", "value": "female"},
+      {"field": "household_bpl", "op": "is", "value": true},
+      {"field": "has_lpg_connection", "op": "is", "value": false}
+    ],
+    "documents": ["aadhaar", "bpl_card", "bank_passbook"],
+    "apply_at": "nearest LPG distributor",
+    "source_url": "https://pmuy.gov.in",
+    "last_verified": "2026-11-01"
+  },
+  {
+    "id": "mgnregs",
+    "name": "MGNREGS Job Card (Rural Employment)",
+    "name_hi": "मनरेगा जॉब कार्ड (ग्रामीण रोजगार)",
+    "name_te": "మనరేగా జాబ్ కార్డ్ (గ్రామీణ ఉపాధి)",
+    "level": "central",
+    "state": "all",
+    "benefit_amount_days": 100,
+    "conditions": [
+      {"field": "rural_household", "op": "is", "value": true},
+      {"field": "willing_to_do_manual_work", "op": "is", "value": true}
+    ],
+    "documents": ["aadhaar", "ration_card"],
+    "apply_at": "gram panchayat",
+    "source_url": "https://nrega.nic.in",
+    "last_verified": "2026-11-01"
+  },
+  {
+    "id": "nfsa_ration",
+    "name": "NFSA Ration Card (Food Security)",
+    "name_hi": "NFSA राशन कार्ड (खाद्य सुरक्षा)",
+    "name_te": "NFSA రేషన్ కార్డ్ (ఆహార భద్రత)",
+    "level": "central",
+    "state": "all",
+    "conditions": [
+      {"field": "has_ration_card", "op": "is", "value": false},
+      {"field": "annual_income", "op": "lte", "value": 150000}
+    ],
+    "documents": ["aadhaar", "income_certificate", "residence_proof"],
+    "apply_at": "taluk / mandal office",
+    "source_url": "https://dfpd.gov.in",
+    "last_verified": "2026-11-01"
+  },
+  {
+    "id": "pmfby",
+    "name": "PM Fasal Bima Yojana (Crop Insurance)",
+    "name_hi": "प्रधानमंत्री फसल बीमा योजना",
+    "name_te": "ప్రధానమంత్రి పంట బీమా యోజన",
+    "level": "central",
+    "state": "all",
+    "conditions": [
+      {"field": "is_farmer", "op": "is", "value": true},
+      {"field": "land_acres", "op": "gt", "value": 0}
+    ],
+    "documents": ["aadhaar", "land_record", "bank_passbook", "crop_sowing_certificate"],
+    "apply_at": "nearest bank / CSC / insurance company",
+    "source_url": "https://pmfby.gov.in",
+    "last_verified": "2026-11-01"
+  }
+]

@@ -1,0 +1,115 @@
+[
+  {
+    "id": "ap_ntr_bharosa",
+    "name": "NTR Bharosa Pension (Andhra Pradesh)",
+    "name_hi": "NTR भरोसा पेंशन (आंध्र प्रदेश)",
+    "name_te": "NTR భరోసా పెన్షన్ (ఆంధ్ర ప్రదేశ్)",
+    "level": "state",
+    "state": "Andhra Pradesh",
+    "benefit_amount_monthly": 3000,
+    "conditions": [
+      {"field": "state", "op": "is", "value": "Andhra Pradesh"},
+      {
+        "field": "age", "op": "gte", "value": 60,
+        "_comment": "OR widow/disabled — combined via OR logic in rules_engine v2"
+      },
+      {"field": "household_bpl", "op": "is", "value": true}
+    ],
+    "documents": ["aadhaar", "ration_card", "age_proof"],
+    "apply_at": "Ward Sachivalayam / Village Secretariat",
+    "source_url": "https://navaratnalu.ap.gov.in",
+    "last_verified": "2026-11-15"
+  },
+  {
+    "id": "ap_ysrcp_aasara",
+    "name": "YSR Aasara (Women's Self-Help Group Loan Waiver)",
+    "name_hi": "YSR आसरा (महिला एसएचजी ऋण माफी)",
+    "name_te": "YSR ఆసర (మహిళా స్వయం సహాయ సంఘం రుణ మాఫీ)",
+    "level": "state",
+    "state": "Andhra Pradesh",
+    "conditions": [
+      {"field": "state", "op": "is", "value": "Andhra Pradesh"},
+      {"field": "gender", "op": "is", "value": "female"},
+      {"field": "is_shg_member", "op": "is", "value": true}
+    ],
+    "documents": ["aadhaar", "shg_passbook", "ration_card"],
+    "apply_at": "Village Secretariat / DWCRA office",
+    "source_url": "https://navaratnalu.ap.gov.in",
+    "last_verified": "2026-11-15"
+  },
+  {
+    "id": "ap_jagananna_ammavodi",
+    "name": "Jagananna Ammavodi (Mother's School Incentive)",
+    "name_hi": "जगनन्ना अम्मवोडी (स्कूल प्रोत्साहन)",
+    "name_te": "జగనన్న అమ్మవోడి (తల్లుల విద్యా ప్రోత్సాహం)",
+    "level": "state",
+    "state": "Andhra Pradesh",
+    "benefit_amount_yearly": 15000,
+    "conditions": [
+      {"field": "state", "op": "is", "value": "Andhra Pradesh"},
+      {"field": "gender", "op": "is", "value": "female"},
+      {"field": "has_school_children", "op": "is", "value": true},
+      {"field": "household_bpl", "op": "is", "value": true}
+    ],
+    "documents": ["aadhaar", "ration_card", "school_id_card", "bank_passbook"],
+    "apply_at": "Village Secretariat",
+    "source_url": "https://navaratnalu.ap.gov.in",
+    "last_verified": "2026-11-15"
+  },
+  {
+    "id": "ts_aasara_pension",
+    "name": "Aasara Pension (Telangana)",
+    "name_hi": "आसरा पेंशन (तेलंगाना)",
+    "name_te": "ఆసర పెన్షన్ (తెలంగాణ)",
+    "level": "state",
+    "state": "Telangana",
+    "benefit_amount_monthly": 2016,
+    "conditions": [
+      {"field": "state", "op": "is", "value": "Telangana"},
+      {"field": "age", "op": "gte", "value": 57},
+      {"field": "household_bpl", "op": "is", "value": true}
+    ],
+    "documents": ["aadhaar", "ration_card", "age_proof", "bank_passbook"],
+    "apply_at": "MeeSeva / Panchayat office",
+    "source_url": "https://www.telangana.gov.in/schemes",
+    "last_verified": "2026-11-15"
+  },
+  {
+    "id": "ts_kalyana_lakshmi",
+    "name": "Kalyana Lakshmi / Shaadi Mubarak (Telangana)",
+    "name_hi": "कल्याण लक्ष्मी / शादी मुबारक",
+    "name_te": "కళ్యాణ లక్ష్మి / షాది ముబారక్",
+    "level": "state",
+    "state": "Telangana",
+    "benefit_amount_total": 100116,
+    "conditions": [
+      {"field": "state", "op": "is", "value": "Telangana"},
+      {"field": "gender", "op": "is", "value": "female"},
+      {"field": "age", "op": "between", "value": [18, 35]},
+      {"field": "is_getting_married", "op": "is", "value": true},
+      {"field": "caste_category", "op": "in", "value": ["SC", "ST", "OBC", "general"]}
+    ],
+    "documents": ["aadhaar", "caste_certificate", "income_certificate", "marriage_invitation"],
+    "apply_at": "MeeSeva / Collectorate",
+    "source_url": "https://www.telangana.gov.in/schemes",
+    "last_verified": "2026-11-15"
+  },
+  {
+    "id": "ts_rythu_bandhu",
+    "name": "Rythu Bandhu (Telangana Farm Investment Support)",
+    "name_hi": "रायतु बंधु (तेलंगाना किसान निवेश सहायता)",
+    "name_te": "రైతు బంధు (తెలంగాణ రైతు పెట్టుబడి సహాయం)",
+    "level": "state",
+    "state": "Telangana",
+    "benefit_amount_per_acre": 10000,
+    "conditions": [
+      {"field": "state", "op": "is", "value": "Telangana"},
+      {"field": "is_farmer", "op": "is", "value": true},
+      {"field": "land_acres", "op": "gt", "value": 0}
+    ],
+    "documents": ["aadhaar", "land_record", "pattadar_passbook"],
+    "apply_at": "Agriculture Extension Officer / MeeSeva",
+    "source_url": "https://www.telangana.gov.in/schemes",
+    "last_verified": "2026-11-15"
+  }
+]
