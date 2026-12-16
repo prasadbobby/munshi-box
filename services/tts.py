@@ -3,15 +3,18 @@ import requests
 from config import SARVAM_KEY
 
 LANG_TO_VOICE = {
-    "hi-IN": "meera",
-    "te-IN": "arvind",
-    "en-IN": "maya",
+    "en-IN": "simran",
+    "hi-IN": "neha",
+    "te-IN": "kavya",
+    "ta-IN": "roopa",
+    "kn-IN": "roopa",
+    "mr-IN": "neha",
 }
 
 
 def synthesize(text: str, language: str = "en-IN") -> bytes | None:
     """Returns WAV bytes or None on error."""
-    voice = LANG_TO_VOICE.get(language, "maya")
+    voice = LANG_TO_VOICE.get(language, "neha")
     try:
         resp = requests.post(
             "https://api.sarvam.ai/text-to-speech",
@@ -28,7 +31,7 @@ def synthesize(text: str, language: str = "en-IN") -> bytes | None:
                 "loudness": 1.5,
                 "speech_sample_rate": 16000,
                 "enable_preprocessing": True,
-                "model": "bulbul:v1",
+                "model": "bulbul:v3",
             },
             timeout=30,
         )
@@ -37,6 +40,9 @@ def synthesize(text: str, language: str = "en-IN") -> bytes | None:
         import base64
         audio_b64 = resp.json().get("audios", [""])[0]
         return base64.b64decode(audio_b64) if audio_b64 else None
+    except requests.HTTPError as e:
+        print(f"[TTS] error: {e} — body: {e.response.text[:500]}")
+        return None
     except Exception as e:
         print(f"[TTS] error: {e}")
         return None

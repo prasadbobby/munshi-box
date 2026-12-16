@@ -82,6 +82,26 @@ def language_breakdown():
     return jsonify(counts)
 
 
+@bp.get("/flagged")
+def flagged_sessions():
+    """Sessions marked for human review by the integrity checks (no names, no raw IDs)."""
+    limit = int(request.args.get("limit", 50))
+    cur = sessions.find({"integrity.status": "review"},
+                        {"_id": 0, "session_id": 1, "started_at": 1, "language": 1, "integrity": 1}
+                        ).sort("started_at", -1).limit(limit)
+    return jsonify(list(cur))
+
+
+@bp.get("/grievances")
+def grievance_summary():
+    from models import grievances
+    out = {}
+    for g in grievances.find({}, {"_id": 0, "issue_type": 1, "status": 1}):
+        t = out.setdefault(g.get("issue_type", "other"), {"open": 0, "in_progress": 0, "resolved": 0, "rejected": 0})
+        t[g.get("status", "open")] = t.get(g.get("status", "open"), 0) + 1
+    return jsonify(out)
+
+
 # ── Fee demand report (privacy-safe count) ───────────────────────────────────
 
 @bp.post("/fee-demand")

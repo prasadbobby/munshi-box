@@ -53,7 +53,7 @@ def generate(session: dict, scheme_results: list, doc_mismatches: list = None) -
         for m in doc_mismatches:
             fix_first.append(
                 f"{m.get('field','Name')} differs between {m.get('doc1','')} "
-                f"and {m.get('doc2','')} — correct before going to the office."
+                f"and {m.get('doc2','')} - correct before going to the office."
             )
 
     slip = {
@@ -64,9 +64,11 @@ def generate(session: dict, scheme_results: list, doc_mismatches: list = None) -
             {"name": r["name"], "apply_at": r["apply_at"]} for r in likely
         ],
         "schemes_check":  [
-            {"name": r["name"], "reason": r["reason"], "apply_at": r["apply_at"]}
+            {"name": r["name"], "reason": r["reason"], "apply_at": r["apply_at"],
+             "missing": r.get("missing", []), "match_pct": r.get("match_pct")}
             for r in check_list
         ],
+        "monthly_benefit_total": sum(r.get("benefit_amount_monthly") or 0 for r in likely),
         "carry_these":    carry_list,
         "fix_first":      fix_first,
         "go_to_offices":  offices,
@@ -78,10 +80,28 @@ def generate(session: dict, scheme_results: list, doc_mismatches: list = None) -
     return slip
 
 
+def whatsapp_text(slip: dict) -> str:
+    lines = [f"*MUNSHI BOX - HAQ PARCHI*", f"Code: {slip.get('family_code','')}", ""]
+    if slip.get("schemes_likely"):
+        lines.append("*Schemes that may apply:*")
+        lines += [f"- {s['name']} -> {s['apply_at']}" for s in slip["schemes_likely"]]
+    if slip.get("schemes_check"):
+        lines.append("*Check at office:*")
+        lines += [f"- {s['name']}" for s in slip["schemes_check"]]
+    if slip.get("carry_these"):
+        lines.append("*Carry:* " + ", ".join(slip["carry_these"]))
+    if slip.get("fix_first"):
+        lines.append("*Fix first:*")
+        lines += [f"! {x}" for x in slip["fix_first"]]
+    lines.append("")
+    lines.append(slip.get("reminder", ""))
+    return "\n".join(lines)
+
+
 def _format_print(slip: dict) -> str:
     W = 32
     lines = [
-        "MUNSHI BOX — HAQ PARCHI".center(W),
+        "MUNSHI BOX - HAQ PARCHI".center(W),
         f"Code: {slip['family_code']}".center(W),
         slip["generated_at"][:10].center(W),
         "=" * W,
@@ -90,12 +110,12 @@ def _format_print(slip: dict) -> str:
     if slip["schemes_likely"]:
         lines.append("SCHEMES THAT MAY APPLY:")
         for s in slip["schemes_likely"]:
-            lines += [f"* {s['name'][:W-2]}", f"  → {s['apply_at'][:W-4]}"]
+            lines += [f"* {s['name'][:W-2]}", f"  -> {s['apply_at'][:W-5]}"]
 
     if slip["schemes_check"]:
         lines += ["", "CHECK AT OFFICE:"]
         for s in slip["schemes_check"]:
-            lines += [f"* {s['name'][:W-2]}", f"  → {s['apply_at'][:W-4]}"]
+            lines += [f"* {s['name'][:W-2]}", f"  -> {s['apply_at'][:W-5]}"]
 
     if slip["carry_these"]:
         lines += ["", "CARRY THESE DOCUMENTS:"]

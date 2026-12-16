@@ -44,6 +44,7 @@ from routes.schemes   import bp as schemes_bp
 from routes.dashboard import bp as dashboard_bp
 from routes.documents import bp as documents_bp
 from routes.followup  import bp as followup_bp
+from routes.grievances import bp as grievances_bp
 from routes.audio_ws  import init_socketio
 
 
@@ -57,6 +58,7 @@ def create_app():
     app.register_blueprint(dashboard_bp)
     app.register_blueprint(documents_bp)
     app.register_blueprint(followup_bp)
+    app.register_blueprint(grievances_bp)
 
     socketio = init_socketio(app)
     app.socketio = socketio
@@ -74,4 +76,5 @@ def health():
 
 
 if __name__ == "__main__":
-    socketio.run(app, host="0.0.0.0", port=config.PORT, debug=config.DEBUG, allow_unsafe_werkzeug=True)
+    socketio.run(app, host="0.0.0.0", port=config.PORT, debug=config.DEBUG,
+                 use_reloader=False, allow_unsafe_werkzeug=True)
