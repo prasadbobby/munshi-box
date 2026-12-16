@@ -22,6 +22,7 @@ pytesseract>=0.3
 rapidfuzz>=3.6
 
 # Utilities
+qrcode>=7.4          # WhatsApp slip QR (services/whatsapp.py)
 python-dotenv>=1.0
 
 # Server
