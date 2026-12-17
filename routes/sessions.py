@@ -4,8 +4,8 @@ from datetime import datetime
 import base64, hashlib, uuid
 
 from models import sessions, schemes as schemes_col
-from services import (claude_service, rules_engine, slip_generator, tts, guardrails,
-                      grievance, whatsapp, liveness, integrity)
+from services import (claude_service, rules_engine, slip_generator, tts, stt, guardrails,
+                      grievance, whatsapp, liveness, integrity, routing)
 from config import USER_KEY_SALT
 
 bp = Blueprint("sessions", __name__, url_prefix="/api/sessions")
@@ -46,6 +46,30 @@ def previous_visit(key: str, exclude_sid: str | None = None) -> dict | None:
     return sessions.find_one(q, {"_id": 0, "conversation": 0}, sort=[("started_at", -1)])
 
 
+# When a fact is corrected, the facts that were answered on top of it are no longer trustworthy.
+# They are cleared (unless re-stated in the same turn) so Munshi asks them again.
+DEPENDENTS = {
+    "marital_status": ["has_school_children", "children_classes", "is_pregnant_or_nursing", "first_or_second_child"],
+    "gender": ["is_pregnant_or_nursing", "first_or_second_child"],
+    "age": ["marital_status", "has_school_children", "children_classes", "is_pregnant_or_nursing"],
+    "has_school_children": ["children_classes"],
+    "is_farmer": ["land_acres"],
+    "disability": ["disability_pct"],
+    "household_bpl": ["has_ration_card"],
+}
+
+
+def merge_facts(old: dict, new: dict) -> dict:
+    """old + this turn's facts. null clears a field; a changed field clears its dependents. One level deep."""
+    merged = {**old, **new}
+    for k, v in new.items():
+        if k in old and old[k] not in (None, "") and old[k] != v:
+            for dep in DEPENDENTS.get(k, []):
+                if dep not in new:
+                    merged.pop(dep, None)
+    return {k: v for k, v in merged.items() if v is not None}
+
+
 def _new_session(lang: str, facts: dict | None = None, key: str | None = None, prev: dict | None = None):
     session_id = str(uuid.uuid4())
     facts = facts or {}
@@ -78,6 +102,23 @@ def start_session():
     session_id, opening = _new_session(lang)
     return jsonify({"session_id": session_id, "question": opening,
                     "audio_b64": _b64_audio(opening, lang)})
+
+
+# ── Speech-to-text for the web kiosk (browser sends 16 kHz mono WAV) ──────────
+
+@bp.post("/transcribe")
+def transcribe():
+    f = request.files.get("audio")
+    if not f:
+        return jsonify({"error": "audio file required"}), 400
+    wav = f.read()
+    if len(wav) < 1000:
+        return jsonify({"error": "audio too short"}), 400
+    try:
+        text, lang = stt.transcribe(wav, request.form.get("language", "unknown"))
+    except Exception as e:
+        return jsonify({"error": f"speech-to-text failed: {e}"}), 502
+    return jsonify({"text": text, "language": lang})
 
 
 # ── Resume (returning user) ───────────────────────────────────────────────────
@@ -133,7 +174,7 @@ def chat(session_id: str):
 
     result = claude_service.extract_and_respond(conv, language=lang, known_facts=old_facts)
 
-    new_facts = guardrails.sanitize_facts({**old_facts, **(result.get("facts") or {})})
+    new_facts = guardrails.sanitize_facts(merge_facts(old_facts, result.get("facts") or {}))
     reply = result.get("next_question", "")
     done = bool(result.get("done", False))
 
@@ -151,8 +192,11 @@ def chat(session_id: str):
     if result.get("grievance"):
         try:
             g = grievance.file(user_msg, session_id=session_id, language=lang)
+            r = routing.status_view(g)
             response["grievance"] = {"ticket": g["ticket"], "issue_type": g["issue_type"],
-                                     "scheme": g["scheme"], "summary_en": g["summary_en"]}
+                                     "scheme": g["scheme"], "summary_en": g["summary_en"],
+                                     "office": r.get("office"), "helpline": r.get("helpline"), "sla_days": r.get("sla_days"),
+                                     "related": g.get("related")}
         except Exception as e:
             print(f"[grievance] filing failed: {e}", flush=True)
 
@@ -201,6 +245,23 @@ def scheme_report(session_id: str):
         "monthly_benefit_total": sum(r.get("benefit_amount_monthly") or 0
                                      for r in report if r["result"] == "likely"),
     })
+
+
+@bp.post("/<session_id>/explain")
+def explain_plan(session_id: str):
+    """Read the action plan aloud: {steps: [str]} -> {text, audio_b64} in the session language."""
+    session = sessions.find_one({"session_id": session_id}, {"_id": 0, "language": 1})
+    if not session:
+        return jsonify({"error": "session not found"}), 404
+    steps = [str(x)[:300] for x in ((request.get_json(silent=True) or {}).get("steps") or [])][:8]
+    if not steps:
+        return jsonify({"error": "steps required"}), 400
+    lang = session.get("language", "en-IN")
+    try:
+        text = claude_service.spoken_plan(steps, lang)
+    except Exception as e:
+        return jsonify({"error": f"could not prepare the explanation: {e}"}), 502
+    return jsonify({"text": text, "audio_b64": _b64_audio(text, lang)})
 
 
 # ── WhatsApp slip delivery ────────────────────────────────────────────────────

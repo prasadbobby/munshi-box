@@ -7,6 +7,24 @@ pip install -r requirements.txt
 python app.py          # starts on :5000
 ```
 
+## Web kiosk (no ESP32 needed)
+
+Open **http://localhost:5000** in Chrome or Safari on the same Mac. Allow the microphone and
+camera when asked; browsers only allow them on `localhost` or HTTPS, not on a LAN IP.
+
+| Old hardware | Web kiosk |
+|---|---|
+| S3 TALK button + laptop mic | 🎤 Tap to speak (or type) |
+| S3 NEW / END buttons | New family / End & get slip |
+| ESP32-CAM scan button | 📷 Scan document (webcam) or upload a photo |
+| ESP32-CAM liveness button | 🙂 Liveness (3 webcam frames) |
+| Thermal printer | 🖨 Print on the slip window |
+| — | 📊 Schemes, 📱 WhatsApp QR, 🔁 Returning, live facts + integrity panel |
+
+The browser converts speech to 16 kHz WAV and sends it to `POST /api/sessions/transcribe`
+(multipart `audio`, `language`) → `{text, language}`; replies play the Sarvam TTS audio.
+The page is a single file: `web/index.html`.
+
 ## First run — seed the scheme DB
 
 ```bash

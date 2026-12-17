@@ -35,7 +35,8 @@ Endpoints:
     Events in:  join_session, audio_chunk, end_recording, mqtt_trigger
     Events out: ready, reply, error
 """
-from flask import Flask
+from flask import Flask, send_from_directory
+import os
 from flask_cors import CORS
 import config
 
@@ -66,6 +67,14 @@ def create_app():
 
 
 app, socketio = create_app()
+
+
+WEB_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "web")
+
+
+@app.get("/")
+def kiosk():
+    return send_from_directory(WEB_DIR, "index.html")
 
 
 @app.get("/health")

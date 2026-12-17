@@ -102,6 +102,33 @@ def grievance_summary():
     return jsonify(out)
 
 
+@bp.get("/unclaimed")
+def unclaimed():
+    """Money owed but not yet reaching families: monthly benefit of 'likely eligible' schemes on finished slips,
+    by district (state if unknown). ponytail: 'not yet claimed' = found at the kiosk; subtract confirmed payouts
+    once a payout/application-status feed exists."""
+    since = datetime.utcnow() - timedelta(days=90)
+    areas: dict = {}
+    total = fams = 0
+    for s in sessions.find({"slip": {"$ne": None}, "started_at": {"$gte": since}},
+                           {"_id": 0, "slip.monthly_benefit_total": 1, "slip.schemes_likely": 1, "facts.state": 1, "facts.district": 1}):
+        amt = (s.get("slip") or {}).get("monthly_benefit_total") or 0
+        if not amt:
+            continue
+        f = s.get("facts") or {}
+        key = f.get("district") or f.get("state") or "Unknown area"
+        a = areas.setdefault(key, {"area": key, "state": f.get("state"), "families": 0, "monthly": 0})
+        a["families"] += 1; a["monthly"] += amt
+        total += amt; fams += 1
+    shown = sorted((a for a in areas.values() if a["families"] >= PRIVACY_MIN), key=lambda a: -a["monthly"])
+    hidden = [a for a in areas.values() if a["families"] < PRIVACY_MIN]
+    if hidden:
+        shown.append({"area": "Other areas", "state": None, "families": sum(a["families"] for a in hidden),
+                      "monthly": sum(a["monthly"] for a in hidden), "grouped": len(hidden)})
+    return jsonify({"monthly_total": total, "yearly_total": total * 12, "families": fams, "areas": shown,
+                    "privacy_note": f"Areas with fewer than {PRIVACY_MIN} families are grouped."})
+
+
 # ── Fee demand report (privacy-safe count) ───────────────────────────────────
 
 @bp.post("/fee-demand")

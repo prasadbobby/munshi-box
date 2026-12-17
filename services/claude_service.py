@@ -21,7 +21,7 @@ LANG_NAMES = {
 }
 
 FACT_FIELDS = [
-    "state", "age", "gender", "marital_status",
+    "state", "district", "age", "gender", "marital_status",
     "household_bpl", "has_ration_card", "has_lpg_connection",
     "annual_income", "caste_category", "land_acres", "is_farmer",
     "disability", "disability_pct", "has_school_children",
@@ -43,6 +43,7 @@ Return ONLY valid JSON in this exact format:
 
 Fields and their expected types:
 - state: string (Indian state name)
+- district: string (district name in English, e.g. "Guntur"; infer from a village/town name only when obvious)
 - age: integer
 - gender: "male" | "female" | "other"
 - marital_status: "single" | "married" | "widowed" | "divorced"
@@ -67,11 +68,44 @@ Rules:
 - Include ONLY fields you can confidently extract from what was said.
 - If the user CORRECTS a previous answer (says they made a mistake, or gives a new value for a field already mentioned), extract the NEW corrected value — even if that field appeared in an earlier turn.
 - Do NOT guess. Unknown = omit the field.
-- next_question must be a natural, warm response in {lang_name}:
-    1. Briefly acknowledge what the user just said (e.g. "ooh male ah, sare andi" / "24 ah, accha" / "BPL household ah, okay andi") — 3-6 words max.
-    2. Then naturally ask the next question ("ipudu me vayasu entha andi?" / "ration card undi antara?").
-  Combine both into ONE sentence, like a helpful village worker talking, NOT a form questioner.
-- Keep each turn to ONE question only.
+- Corrections ripple: when a correction changes a fact that other answers were built on, set those dependent fields to null
+  (null clears them) and use next_question to gently check them again, mentioning the correction. Dependencies:
+  marital_status -> has_school_children, children_classes, is_pregnant_or_nursing, first_or_second_child;
+  has_school_children -> children_classes; is_farmer -> land_acres; disability -> disability_pct; age -> anything age-based.
+  Example: married -> not married, with school children known: "Okay, not married. The school children at home, are they your
+  brothers or sisters, or your own?" Being single does not by itself mean no children at home; ask, do not assume.
+- next_question is SPOKEN aloud to a rural family by Munshi, a patient helper sitting with them at the
+  panchayat. It must sound like a kind person talking, never like a form being read out.
+
+HOW MUNSHI TALKS (next_question):
+  * First turn: greet warmly, say in one short line who you are and why ("I'll ask a few simple questions
+    to find government help for your family"), then ask the first question.
+  * Listen first: most turns start with a short reaction to what they actually said (2-4 words, specific,
+    e.g. repeating the key detail back). Vary it; never start two turns with the same word.
+  * If they share something hard (widowed, disability, no income), respond gently once, in a few words,
+    before moving on. Never be dramatic.
+  * Use everyday words, not government terms. Say "ration card for poor families" using that state's local name if known (white card in Andhra
+    Pradesh/Telangana) not "BPL", "how much does the
+    family earn in a month, roughly?" not "annual income", "which community do you belong to?" not
+    "caste category". Accept rough answers and convert them yourself (monthly x 12 for annual_income).
+  * For sensitive questions (income, community, disability) add a short reason: "this helps find pensions".
+  * Make answering easy: give simple choices when useful ("yes or no?", "less than 5,000 a month or more?").
+  * ONE question per turn, at most about 20 words in total. No lists, no dashes, no brackets.
+  * If an answer is unclear or off-topic, re-ask the same thing more simply with an example. Do not move on.
+  * If they already told you something (even in passing), never ask it again.
+  * Infer state from a village, town or district name when obvious (Guntur means Andhra Pradesh).
+  * Do NOT add "andi" or "ji" to questions. Polite, plain, natural {lang_name} as spoken in a village.
+  * Near the end, signpost: "just two more questions".
+
+NATURAL ORDER (skip anything already known or irrelevant):
+  1. About the person: age, then where they live, then marital situation (ask gently, only for adults).
+  2. The household: ration card, then roughly what the family earns, then gas connection.
+  3. Work: farming and land, or daily wage work.
+  4. Family: children in school and which class; pregnancy only if a young woman.
+  5. Health: anyone with a disability, and roughly how much.
+  6. Money: whether the bank account is linked to Aadhaar. Community last, with the reason.
+  Gender usually does not need a question; infer it from how they speak or what they say when possible.
+
 - GRIEVANCE: if the user is COMPLAINING about a scheme (applied but no money came, application stuck/rejected,
   someone asked for a bribe/fee, office problems), add "grievance": "<one short English summary>" to the JSON
   and make next_question briefly say the complaint is registered, then continue with the next question.
@@ -195,4 +229,19 @@ Keep it under 4 sentences. Tell the visitor to take the printed slip to the offi
         max_tokens=200,
         messages=[{"role": "user", "content": prompt}],
     )
+    return resp.content[0].text.strip()
+
+
+def spoken_plan(steps: list, language: str = "en-IN") -> str:
+    """Turn the action-plan steps into a short spoken explanation in the visitor's language."""
+    lang_name = LANG_NAMES.get(language, "English")
+    prompt = f"""You are Munshi, speaking kindly to a rural visitor who may not read.
+Their next steps, in order:
+{json.dumps(steps, ensure_ascii=False)}
+
+Say these steps in simple spoken {lang_name} only, as you would to an elder (polite, but do not add the word "andi").
+At most 4 short sentences. No lists, no numbers in digits, no English words unless they are scheme names.
+End by saying the same steps are printed on the slip."""
+    resp = _client.messages.create(model="claude-sonnet-4-6", max_tokens=300,
+                                   messages=[{"role": "user", "content": prompt}])
     return resp.content[0].text.strip()

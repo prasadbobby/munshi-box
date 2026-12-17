@@ -5,7 +5,7 @@ from config import SARVAM_KEY
 LANG_TO_VOICE = {
     "en-IN": "simran",
     "hi-IN": "neha",
-    "te-IN": "kavya",
+    "te-IN": "kavitha",  # change here to switch the Telugu voice
     "ta-IN": "roopa",
     "kn-IN": "roopa",
     "mr-IN": "neha",

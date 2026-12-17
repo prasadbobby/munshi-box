@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Munshi Box</title>
+<style>
+  :root { --bg:#f5f1e8; --card:#fff; --ink:#1f2a24; --muted:#6b7a70; --green:#1e7a4f; --amber:#c7811b; --red:#b83a2f; --line:#e3ddd0; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:16px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif; background:var(--bg); color:var(--ink); }
+  header { display:flex; align-items:center; gap:12px; padding:12px 20px; background:var(--green); color:#fff; flex-wrap:wrap; }
+  header h1 { margin:0 auto 0 0; font-size:22px; }
+  header small { opacity:.8; font-weight:400; }
+  select, input, button { font:inherit; }
+  select, input { padding:8px 10px; border:1px solid var(--line); border-radius:8px; background:#fff; color:var(--ink); }
+  button { padding:9px 14px; border:0; border-radius:8px; background:var(--green); color:#fff; cursor:pointer; font-weight:600; }
+  button.ghost { background:#fff; color:var(--green); border:1px solid var(--green); }
+  header button.ghost { border-color:#fff; }
+  button:disabled { opacity:.45; cursor:not-allowed; }
+  main { display:grid; grid-template-columns: minmax(0,1.4fr) minmax(320px,1fr); gap:16px; padding:16px 20px; max-width:1400px; margin:auto; }
+  @media (max-width: 900px) { main { grid-template-columns:1fr; } }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:14px; }
+  .card h2 { margin:0 0 10px; font-size:15px; text-transform:uppercase; letter-spacing:.04em; color:var(--muted); }
+  #log { height:52vh; min-height:300px; overflow-y:auto; display:flex; flex-direction:column; gap:8px; padding-right:4px; }
+  .msg { max-width:85%; padding:9px 12px; border-radius:12px; white-space:pre-wrap; }
+  .msg.munshi { background:#e8f3ec; align-self:flex-start; }
+  .msg.user { background:#fbecd2; align-self:flex-end; }
+  .msg.sys { background:#f0f0f0; color:var(--muted); align-self:center; font-size:14px; }
+  .msg.warn { background:#fde8e5; color:var(--red); align-self:center; font-size:14px; }
+  .row { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+  #mic { width:100%; padding:16px; font-size:19px; margin-top:12px; }
+  #mic.rec { background:var(--red); animation:pulse 1s infinite; }
+  @keyframes pulse { 50% { opacity:.75; } }
+  #textIn { flex:1; min-width:0; }
+  video { width:100%; border-radius:8px; background:#000; aspect-ratio:4/3; object-fit:cover; }
+  .side { display:flex; flex-direction:column; gap:16px; }
+  #facts { display:grid; grid-template-columns:auto 1fr; gap:3px 12px; font-size:14px; }
+  #facts b { color:var(--muted); font-weight:500; }
+  .pill { display:inline-block; padding:2px 10px; border-radius:99px; font-size:13px; font-weight:600; }
+  .pill.clean { background:#e8f3ec; color:var(--green); } .pill.review { background:#fde8e5; color:var(--red); } .pill.unknown { background:#eee; color:var(--muted); }
+  #flags { margin:6px 0 0; padding-left:18px; font-size:14px; color:var(--red); }
+  #status { font-size:14px; color:var(--muted); min-height:20px; margin-top:6px; }
+  dialog { border:0; border-radius:14px; padding:0; width:min(720px,94vw); max-height:88vh; }
+  dialog::backdrop { background:rgba(0,0,0,.45); }
+  .dlg-head { display:flex; align-items:center; gap:8px; padding:12px 16px; border-bottom:1px solid var(--line); position:sticky; top:0; background:#fff; }
+  .dlg-head h3 { margin:0 auto 0 0; }
+  .dlg-body { padding:14px 16px; overflow:auto; }
+  .scheme { border:1px solid var(--line); border-radius:8px; padding:8px 10px; margin-bottom:8px; }
+  .scheme .t { font-weight:600; } .scheme .m { font-size:13px; color:var(--muted); }
+  pre.slip { font:13px/1.4 ui-monospace,Menlo,monospace; white-space:pre-wrap; background:#fafafa; padding:12px; border-radius:8px; }
+  @media print {
+    body * { visibility:hidden; }
+    #printArea, #printArea * { visibility:visible; }
+    #printArea { position:absolute; left:0; top:0; width:100%; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>📜 Munshi Box <small>— haq ki parchi</small></h1>
+  <select id="lang" title="Language">
+    <option value="te-IN">తెలుగు</option><option value="hi-IN">हिन्दी</option><option value="en-IN">English</option>
+    <option value="ta-IN">தமிழ்</option><option value="kn-IN">ಕನ್ನಡ</option><option value="mr-IN">मराठी</option>
+  </select>
+  <button class="ghost" id="newBtn">New family</button>
+  <button class="ghost" id="resumeBtn">🔁 Returning</button>
+</header>
+
+<main>
+  <section class="card">
+    <h2>Conversation</h2>
+    <div id="log"></div>
+    <button id="mic" disabled>🎤 Tap to speak</button>
+    <div class="row" style="margin-top:8px">
+      <input id="textIn" placeholder="…or type the answer and press Enter" disabled>
+      <button id="sendBtn" disabled>Send</button>
+    </div>
+    <div class="row" style="margin-top:12px">
+      <button id="endBtn" disabled>🧾 End &amp; get slip</button>
+      <button class="ghost" id="schemesBtn" disabled>📊 Schemes</button>
+      <button class="ghost" id="waBtn" disabled>📱 WhatsApp</button>
+    </div>
+    <div id="status"></div>
+  </section>
+
+  <aside class="side">
+    <section class="card">
+      <h2>Camera</h2>
+      <video id="video" autoplay playsinline muted></video>
+      <div class="row" style="margin-top:8px">
+        <select id="docType">
+          <option value="aadhaar">Aadhaar</option><option value="bank_passbook">Bank passbook</option>
+          <option value="pan_card">PAN card</option><option value="ration_card">Ration card</option>
+        </select>
+        <button id="scanBtn" disabled>📷 Scan document</button>
+        <button class="ghost" id="liveBtn" disabled>🙂 Liveness</button>
+      </div>
+      <div class="row" style="margin-top:8px">
+        <label class="ghost" style="font-size:14px;color:var(--muted)">or upload a photo:
+          <input type="file" id="docFile" accept="image/*" disabled></label>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>What Munshi knows</h2>
+      <div id="facts"><span style="color:var(--muted)">Nothing yet</span></div>
+    </section>
+
+    <section class="card">
+      <h2>Integrity <span id="integ" class="pill unknown">—</span></h2>
+      <ul id="flags"></ul>
+    </section>
+  </aside>
+</main>
+
+<dialog id="dlg">
+  <div class="dlg-head"><h3 id="dlgTitle"></h3><button class="ghost" id="dlgPrint">🖨 Print</button><button id="dlgClose">Close</button></div>
+  <div class="dlg-body" id="dlgBody"></div>
+</dialog>
+<div id="printArea" hidden></div>
+
+<script>
+const $ = id => document.getElementById(id);
+let sid = null, busy = false, stream = null, rec = null, chunks = [], recTimer = null;
+const MAX_REC_MS = 25000;   // Sarvam STT REST limit is 30 s
+
+// ── helpers ────────────────────────────────────────────────────────────────
+async function api(path, opts = {}) {
+  const r = await fetch(path, opts);
+  let d; try { d = await r.json(); } catch { d = {}; }
+  if (!r.ok) throw new Error(d.error || `HTTP ${r.status}`);
+  return d;
+}
+const json = body => ({ method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+function say(text, who = "munshi") { const d = document.createElement("div"); d.className = "msg " + who; d.textContent = text; $("log").append(d); $("log").scrollTop = 1e9; }
+function status(t) { $("status").textContent = t || ""; }
+function esc(s) { return String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])); }
+let player = null;
+function play(b64) { if (!b64) return; if (player) player.pause(); player = new Audio("data:audio/wav;base64," + b64); player.play().catch(() => {}); }
+function setActive(on) {
+  ["mic", "textIn", "sendBtn", "endBtn", "scanBtn", "liveBtn", "docFile", "schemesBtn"].forEach(id => $(id).disabled = !on);
+}
+async function task(label, fn) {
+  if (busy) return; busy = true; status(label);
+  try { await fn(); status(""); } catch (e) { say("⚠ " + e.message, "warn"); status(""); }
+  finally { busy = false; }
+}
+function showFacts(f) {
+  const keys = Object.keys(f || {}).filter(k => f[k] !== null && f[k] !== "");
+  $("facts").innerHTML = keys.length ? keys.map(k => `<b>${esc(k.replace(/_/g, " "))}</b><span>${esc(f[k])}</span>`).join("")
+                                     : '<span style="color:var(--muted)">Nothing yet</span>';
+}
+function showIntegrity(i) {
+  if (!i) return;
+  const p = $("integ"); p.className = "pill " + i.status; p.textContent = i.status;
+  $("flags").innerHTML = (i.flags || []).map(f => `<li>${esc(f)}</li>`).join("");
+}
+function openDialog(title, html, printText) {
+  $("dlgTitle").textContent = title; $("dlgBody").innerHTML = html;
+  $("dlgPrint").hidden = !printText;
+  $("printArea").innerHTML = printText ? `<pre class="slip">${esc(printText)}</pre>` : "";
+  $("dlg").showModal();
+}
+$("dlgClose").onclick = () => $("dlg").close();
+$("dlgPrint").onclick = () => { $("printArea").hidden = false; window.print(); $("printArea").hidden = true; };
+
+// ── session ────────────────────────────────────────────────────────────────
+function startedSession(d, note) {
+  sid = d.session_id; $("log").innerHTML = ""; setActive(true); $("waBtn").disabled = true;
+  showFacts(d.prior_facts || {}); showIntegrity({ status: "clean", flags: [] });
+  if (note) say(note, "sys");
+  say(d.question); play(d.audio_b64);
+}
+$("newBtn").onclick = () => task("Starting…", async () => {
+  startedSession(await api("/api/sessions/start", json({ language: $("lang").value })));
+});
+$("lang").onchange = () => { if (sid) $("newBtn").click(); };
+$("resumeBtn").onclick = () => {
+  const last4 = prompt("Aadhaar — last 4 digits"); if (!last4) return;
+  const dob = prompt("Date of birth (DD/MM/YYYY)"); if (!dob) return;
+  task("Looking up previous visit…", async () => {
+    const d = await api("/api/sessions/resume", json({ aadhaar_last4: last4.trim(), dob: dob.trim(), language: $("lang").value }));
+    startedSession(d, `Returning visitor — last visit ${d.last_visit ? d.last_visit.slice(0, 10) : "?"}, answers restored.`);
+  });
+};
+
+async function sendText(text) {
+  text = text.trim(); if (!text || !sid) return;
+  say(text, "user");
+  const d = await api(`/api/sessions/${sid}/chat`, json({ text }));
+  if (d.blocked) say("Blocked: that sounded like an attempt to manipulate the assistant.", "warn");
+  say(d.reply); play(d.audio_b64);
+  showFacts(d.facts); showIntegrity(d.integrity);
+  if (d.grievance) say(`Complaint filed — ticket ${d.grievance.ticket} (${d.grievance.issue_type.replace(/_/g, " ")})`, "sys");
+  if (d.slip) showSlip(d.slip);
+}
+$("sendBtn").onclick = () => { const t = $("textIn").value; $("textIn").value = ""; task("Munshi is thinking…", () => sendText(t)); };
+$("textIn").onkeydown = e => { if (e.key === "Enter") $("sendBtn").click(); };
+
+// ── microphone → 16 kHz mono WAV ───────────────────────────────────────────
+function encodeWav(samples, rate) {
+  const buf = new ArrayBuffer(44 + samples.length * 2), v = new DataView(buf);
+  const w = (o, s) => [...s].forEach((c, i) => v.setUint8(o + i, c.charCodeAt(0)));
+  w(0, "RIFF"); v.setUint32(4, 36 + samples.length * 2, true); w(8, "WAVE"); w(12, "fmt ");
+  v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+  v.setUint32(24, rate, true); v.setUint32(28, rate * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true);
+  w(36, "data"); v.setUint32(40, samples.length * 2, true);
+  samples.forEach((s, i) => v.setInt16(44 + i * 2, Math.max(-1, Math.min(1, s)) * 0x7fff, true));
+  return new Blob([buf], { type: "audio/wav" });
+}
+async function toWav16k(blob) {
+  const ctx = new AudioContext();
+  const decoded = await ctx.decodeAudioData(await blob.arrayBuffer()); ctx.close();
+  const off = new OfflineAudioContext(1, Math.ceil(decoded.duration * 16000), 16000);
+  const src = off.createBufferSource(); src.buffer = decoded; src.connect(off.destination); src.start();
+  return encodeWav((await off.startRendering()).getChannelData(0), 16000);
+}
+$("mic").onclick = async () => {
+  if (rec && rec.state === "recording") { rec.stop(); return; }
+  if (busy) return;
+  if (player) player.pause();
+  let mic;
+  try { mic = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true } }); }
+  catch (e) { say("⚠ Microphone blocked: " + e.message + " — allow it in the browser and open http://localhost:5000", "warn"); return; }
+  chunks = []; rec = new MediaRecorder(mic);
+  rec.ondataavailable = e => e.data.size && chunks.push(e.data);
+  rec.onstop = () => {
+    clearTimeout(recTimer); mic.getTracks().forEach(t => t.stop());
+    $("mic").classList.remove("rec"); $("mic").textContent = "🎤 Tap to speak";
+    task("Listening to what you said…", async () => {
+      const wav = await toWav16k(new Blob(chunks, { type: rec.mimeType }));
+      const fd = new FormData(); fd.append("audio", wav, "speech.wav"); fd.append("language", $("lang").value);
+      const t = await api("/api/sessions/transcribe", { method: "POST", body: fd });
+      if (!t.text) { say("Didn't catch that — please tap and speak again.", "sys"); return; }
+      status("Munshi is thinking…"); await sendText(t.text);
+    });
+  };
+  rec.start(); $("mic").classList.add("rec"); $("mic").textContent = "⏹ Tap when done";
+  recTimer = setTimeout(() => rec.state === "recording" && rec.stop(), MAX_REC_MS);
+};
+
+// ── camera ─────────────────────────────────────────────────────────────────
+async function camera() {
+  if (stream) return true;
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 1920 }, height: { ideal: 1080 } } });
+    $("video").srcObject = stream; await $("video").play(); return true;
+  } catch (e) { say("⚠ Camera unavailable: " + e.message + " — use “upload a photo” instead.", "warn"); return false; }
+}
+function grab(maxW = 1600, q = 0.9) {
+  const v = $("video"), s = Math.min(1, maxW / v.videoWidth), c = document.createElement("canvas");
+  c.width = Math.round(v.videoWidth * s); c.height = Math.round(v.videoHeight * s);
+  c.getContext("2d").drawImage(v, 0, 0, c.width, c.height);
+  return new Promise(r => c.toBlob(r, "image/jpeg", q));
+}
+async function scan(blob) {
+  const type = $("docType").value, fd = new FormData();
+  fd.append("doc_type", type); fd.append("image", blob, "doc.jpg");
+  const d = await api(`/api/documents/${sid}/scan`, { method: "POST", body: fd });
+  const x = d.extracted || {};
+  say(`📄 ${type.replace(/_/g, " ")}: ${x.name || "name not read"}${x.dob ? " · DOB " + x.dob : ""}`, "sys");
+  (d.mismatches || []).forEach(m => say(`❗ Mismatch (${m.field}): ${m.issue || (m.value1 + " ≠ " + m.value2)}`, "warn"));
+  const ru = d.returning_user;
+  if (ru && ru.returning) say("🔁 Returning visitor — earlier answers restored.", "sys");
+  else if (ru && ru.filled_from_aadhaar && Object.keys(ru.filled_from_aadhaar).length) say("Filled from Aadhaar: " + Object.entries(ru.filled_from_aadhaar).map(([k, v]) => `${k} ${v}`).join(", "), "sys");
+  showIntegrity(d.integrity);
+  showFacts((await api(`/api/sessions/${sid}`)).facts);
+}
+$("scanBtn").onclick = () => task("Reading the document…", async () => { if (await camera()) await scan(await grab()); });
+$("docFile").onchange = e => { const f = e.target.files[0]; e.target.value = ""; if (f) task("Reading the document…", () => scan(f)); };
+$("liveBtn").onclick = () => task("Look at the camera…", async () => {
+  if (!(await camera())) return;
+  const fd = new FormData();
+  for (let i = 0; i < 3; i++) { fd.append("frames", await grab(640, 0.85), `f${i}.jpg`); if (i < 2) await new Promise(r => setTimeout(r, 500)); }
+  status("Checking…");
+  const d = await api(`/api/sessions/${sid}/liveness`, { method: "POST", body: fd });
+  say(d.live ? `✅ Live person confirmed (${d.reason})` : `❌ Not live: ${d.reason}`, d.live ? "sys" : "warn");
+  showIntegrity(d.integrity);
+});
+
+// ── slip / schemes / whatsapp ──────────────────────────────────────────────
+function showSlip(slip) {
+  $("waBtn").disabled = false; ["mic", "textIn", "sendBtn", "endBtn"].forEach(id => $(id).disabled = true);
+  say("Session finished — your slip is ready.", "sys");
+  openDialog(`Haq Parchi · ${slip.family_code}`, `<pre class="slip">${esc(slip.print_text)}</pre>`, slip.print_text);
+}
+$("endBtn").onclick = () => task("Preparing the slip…", async () => showSlip((await api(`/api/sessions/${sid}/end`, { method: "POST" })).slip));
+$("schemesBtn").onclick = () => task("Matching schemes…", async () => {
+  const d = await api(`/api/sessions/${sid}/schemes`);
+  const block = (title, list) => !list.length ? "" : `<h4>${title} (${list.length})</h4>` + list.map(s => `<div class="scheme">
+      <div class="t">${esc(s.name)} <span class="m">— ${s.match_pct}% match</span></div>
+      ${s.missing && s.missing.length ? `<div class="m">Still need: ${esc(s.missing.join(", ").replace(/_/g, " "))}</div>` : ""}
+      ${s.unmet && s.unmet.length ? `<div class="m">Not met: ${esc(s.unmet.join("; "))}</div>` : ""}
+      <div class="m">Apply at: ${esc(s.apply_at)}</div></div>`).join("");
+  openDialog("Scheme matcher", `<p><b>Likely monthly benefit: ₹${d.monthly_benefit_total || 0}</b></p>` +
+    block("✅ Likely eligible", d.likely) + block("❓ Check at office", d.check_at_office) + block("✖ Not eligible", d.not_eligible));
+});
+$("waBtn").onclick = () => {
+  const phone = prompt("Mobile number for WhatsApp (leave empty for QR only)", "") ?? null;
+  if (phone === null) return;
+  task("Preparing WhatsApp…", async () => {
+    const d = await api(`/api/sessions/${sid}/whatsapp`, json(phone.trim() ? { phone: phone.trim() } : {}));
+    const link = d.wa_link_to_phone || d.wa_link;
+    openDialog("WhatsApp slip", `<p>${d.sent ? "✅ Sent to the phone." : "Scan this QR with the phone camera — WhatsApp opens with the slip."}</p>
+      <p style="text-align:center"><img src="data:image/png;base64,${d.qr_png_b64}" style="width:280px;image-rendering:pixelated"></p>
+      <p><a href="${esc(link)}" target="_blank" rel="noopener">Open in WhatsApp</a></p>`);
+  });
+};
+
+say("Choose the language and press “New family” to begin.", "sys");
+</script>
+</body>
+</html>
